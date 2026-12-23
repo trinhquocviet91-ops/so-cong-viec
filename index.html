@@ -52,7 +52,12 @@ button.kpi:focus-visible{outline:2px solid #fff;outline-offset:-2px}
 .crow.done .t{color:var(--mut)}
 .vtog{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .vtog button{white-space:nowrap;flex:none;border:1px solid var(--ln);background:var(--card);color:var(--ink);border-radius:6px;padding:4px 10px;font-size:13px;min-height:32px;cursor:pointer}
+.addw{flex:1 1 100%;font-size:16px}
 .dsec{margin-bottom:26px}
+.drow button.c{border:0;background:none;padding:6px 4px;min-height:38px;cursor:pointer;color:var(--blue);text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:13px}
+.arow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--ln);min-height:50px}
+.arow .n{flex:1;min-width:0;font-size:15px}
+.arow .btn{min-height:38px;padding:6px 12px;font-size:14px}
 .dsec h2{margin:18px 0 8px}
 .dadd{display:flex;gap:8px;margin-bottom:8px}
 .dadd input,.drow input{flex:1;min-width:0;min-height:44px;border:1px solid var(--ln);border-radius:6px;background:var(--card);color:var(--ink);padding:8px 12px;font-size:16px}
@@ -207,7 +212,6 @@ pre,.scroll{overflow-x:auto}
       <div>
         <h1>Sổ công việc điện nước</h1>
       </div>
-      <button class="btn" id="addBtn">+ Thêm công việc</button>
     </div>
     <div class="kpis" id="kpis"></div>
     <nav role="tablist">
@@ -227,6 +231,7 @@ pre,.scroll{overflow-x:auto}
     <div class="tools">
       <div class="srow"><input id="q" type="search" placeholder="Tìm việc, đối tác, người làm…" aria-label="Tìm kiếm">
       <button type="button" class="btn ghost" id="advBtn" aria-expanded="false" aria-controls="adv">Tìm kiếm mở rộng</button></div>
+      <button type="button" class="btn addw" id="addBtn">+ Thêm công việc</button>
       <div id="adv" hidden>
       <select id="fPartner" aria-label="Lọc đối tác"></select>
       <select id="fStage" aria-label="Lọc giai đoạn"></select>
@@ -345,7 +350,20 @@ function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clear
 /* ---------- storage ---------- */
 const LS='qlct-items-v2';
 function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'{}');return d}catch(e){return{}}}
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({items,adjust,lists}))}catch(e){}}
+/* sao lưu tự động: mỗi ngày 1 bản (trạng thái trước lần sửa đầu tiên trong ngày), thêm bản trước khi khôi phục/đổi tên; giữ 14 bản */
+const AK='qlct-auto',AMAX=14;
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function autoList(){try{return JSON.parse(localStorage.getItem(AK)||'[]')}catch(e){return[]}}
+function autoPut(raw,why){
+  let a=autoList();if(!raw||a[0]?.raw===raw)return;a.unshift({t:Date.now(),why,raw});
+  while(a.length>AMAX)a.pop();
+  for(;;){try{localStorage.setItem(AK,JSON.stringify(a));break}catch(e){if(a.length<=1)break;a.pop()}}
+}
+function autoSnap(why){try{autoPut(localStorage.getItem(LS),why)}catch(e){}}
+function saveLocal(){try{
+  const prev=localStorage.getItem(LS),a=autoList();
+  if(prev&&!a.some(x=>dayKey(x.t)===dayKey(Date.now())))autoPut(prev,'Đầu ngày');
+  localStorage.setItem(LS,JSON.stringify({items,adjust,lists}))}catch(e){}}
 async function saveItem(p){
   p.updated=Date.now();
   if(mode==='db')await db.doc('projects/'+p.id).set(p);
@@ -515,6 +533,16 @@ $('kpis').addEventListener('click',e=>{
 /* ---------- mục Dữ liệu: đối tác, người làm ---------- */
 const DK=[['partner','Đối tác',p=>p.partner,(p,v)=>{p.partner=v}],['e','Người làm điện',p=>p.e?.name,(p,v)=>{p.e={...(p.e||{}),name:v}}],['w','Người làm nước',p=>p.w?.name,(p,v)=>{p.w={...(p.w||{}),name:v}}]];
 let dEdit=null;
+function autoHtml(){const a=autoList();
+  return `<div class="dsec" id="autoSec"><h2>Sao lưu tự động <span class="small">(${a.length})</span></h2>
+  <p class="note">Mỗi ngày tự giữ 1 bản, thêm 1 bản trước khi khôi phục hoặc đổi tên; giữ ${AMAX} bản gần nhất. Bản sao nằm trong máy cùng dữ liệu, nên vẫn nên “Sao lưu ra Excel” định kỳ.</p>
+  ${a.map((x,i)=>{let n='?';try{n=JSON.parse(x.raw).items.length}catch(e){}const d=new Date(x.t);
+    return `<div class="arow"><span class="n">${d.toLocaleDateString('vi-VN')} ${d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}<div class="small">${esc(x.why)} · ${n} việc</div></span><button type="button" class="btn ghost" data-auto="${i}">Khôi phục</button></div>`}).join('')||'<p class="note">Chưa có bản nào. Bản đầu tiên được tạo khi bạn sửa dữ liệu.</p>'}</div>`}
+$('viewData').addEventListener('click',e=>{const b=e.target.closest('[data-auto]');if(!b)return;
+  const x=autoList()[+b.dataset.auto];if(!x)return;
+  if(!confirm(`Khôi phục dữ liệu về bản ${new Date(x.t).toLocaleString('vi-VN')}? Dữ liệu hiện tại sẽ được giữ lại thành 1 bản sao tự động.`))return;
+  try{const v=JSON.parse(x.raw);autoSnap('Trước khi khôi phục bản tự động');items=v.items||[];adjust=v.adjust||0;lists={partner:[],e:[],w:[],...(v.lists||{})};
+    localStorage.setItem(LS,JSON.stringify({items,adjust,lists}));render();toast(`Đã khôi phục ${items.length} việc`)}catch(err){toast('Bản sao bị lỗi, không khôi phục được')}});
 function namesOf(kind){const[,,get]=DK.find(d=>d[0]===kind),c={};
   for(const n of lists[kind]||[])c[n]=0;
   for(const p of items){const v=(get(p)||'').trim();if(v)c[v]=(c[v]||0)+1}
@@ -525,7 +553,7 @@ function renderData(){
     <form class="dadd"><input name="v" placeholder="Thêm ${title.toLowerCase()} mới" autocomplete="off" autocapitalize="words" aria-label="Thêm ${title.toLowerCase()}"><button class="btn dark">Thêm</button></form>
     ${ns.map(([n,c])=>dEdit&&dEdit.kind===kind&&dEdit.name===n
       ?`<form class="drow ed" data-n="${esc(n)}"><input name="v" value="${esc(n)}" aria-label="Tên mới" autocapitalize="words"><button class="btn dark">Lưu</button><button type="button" class="btn ghost" data-act="cancel">Hủy</button></form>`
-      :`<div class="drow" data-n="${esc(n)}"><span class="n">${esc(n)}</span><span class="c">${c?c+' việc':'chưa dùng'}</span><button type="button" class="btn ghost" data-act="edit">Sửa</button>${c?'':'<button type="button" class="btn ghost" data-act="del">Xóa</button>'}</div>`).join('')||'<p class="note">Chưa có tên nào.</p>'}</div>`}).join('');
+      :`<div class="drow" data-n="${esc(n)}"><span class="n">${esc(n)}</span>${c?`<button type="button" class="c" data-act="list" aria-label="Xem ${c} việc của ${esc(n)}">${c} việc</button>`:'<span class="c">chưa dùng</span>'}<button type="button" class="btn ghost" data-act="edit">Sửa</button>${c?'':'<button type="button" class="btn ghost" data-act="del">Xóa</button>'}</div>`).join('')||'<p class="note">Chưa có tên nào.</p>'}</div>`}).join('')+autoHtml();
   $('viewData').querySelector('.drow.ed input')?.focus();
 }
 function renameAll(kind,from,to){
@@ -545,13 +573,17 @@ $('viewData').addEventListener('submit',e=>{
   if(v===from){dEdit=null;renderData();return}
   const exist=namesOf(kind).find(([n])=>n===v);
   if(exist&&!confirm(`“${v}” đã có. Gộp “${from}” vào “${v}”?`))return;
-  const n=renameAll(kind,from,v);dEdit=null;saveLocal();render();toast(n?`Đã đổi tên ở ${n} việc`:'Đã đổi tên');
+  autoSnap(`Trước khi đổi “${from}”`);const n=renameAll(kind,from,v);dEdit=null;saveLocal();render();toast(n?`Đã đổi tên ở ${n} việc`:'Đã đổi tên');
 });
 $('viewData').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const kind=b.closest('.dsec').dataset.kind,name=b.closest('[data-n]').dataset.n;
   if(b.dataset.act==='edit'){dEdit={kind,name};renderData()}
   if(b.dataset.act==='cancel'){dEdit=null;renderData()}
+  if(b.dataset.act==='list'){
+    for(const id of ['fPartner','fStage','fStatus','fPerson','fDebt'])$(id).value='';$('q').value='';$('fHide').checked=false;$('fSort').value='new';
+    fillFilters();$(kind==='partner'?'fPartner':'fPerson').value=name;
+    setView('list');shown=100;advLabel();renderList();renderKpis();scrollTo({top:0});return}
   if(b.dataset.act==='del'){lists[kind]=(lists[kind]||[]).filter(x=>x!==name);saveLocal();renderData();toast('Đã xóa '+name)}
 });
 
@@ -815,6 +847,7 @@ $('imp').addEventListener('cancel',e=>{if(!pending)return;e.preventDefault();if(
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function retry(fn){for(let i=0;;i++){try{return await fn()}catch(e){if(i>=3)throw e;await sleep(1500*(i+1))}}}
 async function applyImport(replace){
+  if(mode!=='db')autoSnap('Trước khi khôi phục Excel');
   const data=pending,ids=new Set(data.items.map(x=>x.id)),gone=replace?items.filter(x=>!ids.has(x.id)).map(x=>x.id):[];
   for(const b of ['impMerge','impReplace','impCancel'])$(b).disabled=true;
   try{
