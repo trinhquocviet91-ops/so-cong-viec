@@ -50,6 +50,7 @@ button.kpi:focus-visible{outline:2px solid #fff;outline-offset:-2px}
 .crow .m{text-align:right;font-size:13px;white-space:nowrap;line-height:1.35}
 .crow .m i{font-style:normal;color:var(--mut);font-size:11px;margin-right:3px}
 .crow.done .t{color:var(--mut)}
+.crow .due{color:var(--ink);font-weight:500}
 .vtog{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .vtog button{white-space:nowrap;flex:none;border:1px solid var(--ln);background:var(--card);color:var(--ink);border-radius:6px;padding:4px 10px;font-size:13px;min-height:32px;cursor:pointer}
 .addw{flex:1 1 100%;font-size:16px}
@@ -155,6 +156,12 @@ label.chk input{width:22px;height:22px;min-height:0}
 .tbox{border:1px solid var(--ln);border-radius:10px;padding:14px}
 .tbox h4{margin:0 0 10px;font-size:17px}
 .tbox.e h4{color:var(--acc)}.tbox.w h4{color:var(--blue)}
+.pgrid{display:grid;grid-template-columns:44px repeat(3,minmax(0,1fr));gap:6px 8px;align-items:center;margin-top:12px}
+.pgrid .h{font-size:12px;color:var(--mut);line-height:1.2}.pgrid .h small{display:block;font-size:10.5px}
+.pgrid .r{font-weight:600;font-size:14px}.pgrid .r.e{color:var(--acc)}.pgrid .r.w{color:var(--blue)}
+.pgrid input{min-width:0;width:100%;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--ln);border-radius:6px;padding:8px;min-height:42px}
+.pgrid output{font-weight:600;font-size:16px;padding:0 4px;font-variant-numeric:tabular-nums}
+.pgrid output.fx::after{content:" (khoán)";font-weight:400;font-size:11px;color:var(--mut)}
 .calc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;font-size:13px;color:var(--mut)}
 .calc b{display:block;font-size:17px;color:var(--ink)}
 .calc .red b{color:var(--acc)}
@@ -283,6 +290,11 @@ pre,.scroll{overflow-x:auto}
           <label>Tình trạng<select id="pStatus"></select></label>
           <label>Diện tích (m²)<input id="pArea" type="number" min="0" step="any" inputmode="decimal"></label>
           <label class="chk"><input id="pDone" type="checkbox"> Đã thanh toán xong</label>
+        </div>
+        <div class="pgrid" role="group" aria-label="Đơn giá, thành tiền, khoán">
+          <span></span><span class="h">Đơn giá<small>nghìn/m²</small></span><span class="h">Thành tiền<small>nghìn</small></span><span class="h">Khoán<small>nghìn</small></span>
+          <span class="r e">Điện</span><input id="ePrice" type="number" min="0" step="any" inputmode="decimal" aria-label="Đơn giá điện"><output id="eTot" aria-label="Thành tiền điện">0</output><input id="eFixed" type="number" min="0" step="any" inputmode="decimal" placeholder="—" aria-label="Khoán điện">
+          <span class="r w">Nước</span><input id="wPrice" type="number" min="0" step="any" inputmode="decimal" aria-label="Đơn giá nước"><output id="wTot" aria-label="Thành tiền nước">0</output><input id="wFixed" type="number" min="0" step="any" inputmode="decimal" placeholder="—" aria-label="Khoán nước">
         </div>
         <div class="f" style="margin-top:12px">
           <label>Ghi chú<textarea id="pNote" rows="2"></textarea></label>
@@ -466,7 +478,7 @@ function crowHtml(p,c,arch){const e=mny(c.e),w=mny(c.w);
   <div class="t"><span class="code">${esc(p.code)}</span><b>${esc(p.name)}</b></div>
   <div class="m">${e?`<i>Đ</i>${e}`:''}</div>
   ${arch?`<div class="rs"><button type="button" class="btn ghost" data-restore="${esc(p.id)}">Khôi phục</button></div>`:''}
-  <div class="s">${[esc(p.partner),esc(p.stage),!arch&&p.status?`<span class="pill ${stCls(p.status)}">${esc(p.status)}</span>`:'',!arch&&p.due?dueHtml(p,c):''].filter(Boolean).join(' · ')}</div>
+  <div class="s">${[!arch?(p.due?`<span class="due">Hạn ${dueHtml(p,c)}</span>`:'Hạn —'):'',esc(p.partner),esc(p.stage),!arch&&p.status?`<span class="pill ${stCls(p.status)}">${esc(p.status)}</span>`:''].filter(Boolean).join(' · ')}</div>
   <div class="m">${w?`<i>N</i>${w}`:''}</div></div>`}
 let shown2=100;
 function renderArch(){
@@ -658,10 +670,9 @@ function fillDlg(){
   for(const [id,key] of Object.entries(F))$(id).value=draft[key]??'';
   $('pDone').checked=!!draft.done;
   $('tradeBoxes').innerHTML=['e','w'].map(t=>`<div class="tbox ${t}"><h4>Phần ${TR[t].toLowerCase()}</h4>
-    <div class="f f3"><label class="full">Người làm<input id="${t}Name" data-sug="${t}" autocomplete="off" autocapitalize="words" value="${esc(draft[t]?.name)}"></label>
-    <label>Đơn giá (nghìn/m²)<input id="${t}Price" type="number" min="0" step="any" inputmode="decimal" value="${esc(draft[t]?.price)}"></label>
-    <label>Giá khoán (nghìn)<input id="${t}Fixed" type="number" min="0" step="any" inputmode="decimal" placeholder="Trọn gói" value="${esc(draft[t]?.fixed)}"></label></div>
+    <div class="f"><label class="full">Người làm<input id="${t}Name" data-sug="${t}" autocomplete="off" autocapitalize="words" value="${esc(draft[t]?.name)}"></label></div>
     <div class="calc" id="${t}Calc"></div></div>`).join('');
+  for(const t of ['e','w']){$(t+'Price').value=draft[t]?.price??'';$(t+'Fixed').value=draft[t]?.fixed??''}
   $('payDate').value=today();$('payAmt').value='';$('payNote').value='';
   $('delBtn').textContent=draft.done?'Xóa hẳn':'Xóa';$('delBtn').hidden=!!draft.isNew;
   drawCalc();drawPays();drawTasks();
@@ -671,7 +682,7 @@ function readDlg(){
   draft.done=$('pDone').checked;
   for(const t of ['e','w'])if($(t+'Name'))draft[t]={name:$(t+'Name').value,price:$(t+'Price').value,fixed:$(t+'Fixed').value};
 }
-function drawCalc(){const c=calc(draft);for(const t of ['e','w']){const x=c[t];$(t+'Calc').innerHTML=`<div>Thành tiền<b>${esc(k(x.total))}</b></div><div>Đã thanh toán<b>${esc(k(x.paid))}</b></div><div class="red">Còn lại<b>${esc(k(x.rem))}</b></div>`}}
+function drawCalc(){const c=calc(draft);for(const t of ['e','w']){const x=c[t];$(t+'Tot').textContent=k(x.total);$(t+'Tot').classList.toggle('fx',has(draft[t]?.fixed));$(t+'Calc').innerHTML=`<div>Thành tiền<b>${esc(k(x.total))}</b></div><div>Đã thanh toán<b>${esc(k(x.paid))}</b></div><div class="red">Còn lại<b>${esc(k(x.rem))}</b></div>`}}
 function drawPays(){
   const ps=draft.payments||[];
   $('payList').innerHTML=ps.length?ps.map(x=>`<div class="li"><span class="pill">${TR[x.trade]}</span><span class="grow">${esc(x.note||'Thanh toán')}${x.date?' · '+esc(fmtDate(x.date)):''}</span><b>${esc(k(x.amount))}</b><button type="button" class="x" data-pay="${esc(x.id)}" aria-label="Xóa khoản">×</button></div>`).join(''):'<p class="note">Chưa có khoản thanh toán nào.</p>';
