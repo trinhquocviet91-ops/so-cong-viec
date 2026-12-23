@@ -7,11 +7,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Sổ công việc">
+<meta name="apple-mobile-web-app-title" content="Quản lý công việc">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<title>Sổ công việc</title>
+<title>Quản lý công việc</title>
 <meta name="claude:search" content="Sổ theo dõi công việc thiết kế điện nước theo đối tác: mã việc, đối tác, giai đoạn hồ sơ, tình trạng, hạn nộp, người làm điện và người làm nước. Tính thành tiền theo diện tích nhân đơn giá hoặc giá khoán, ghi tạm ứng và các lần thanh toán, ra số tiền còn lại. Có tra cứu, lọc, cảnh báo quá hạn, tổng hợp công nợ theo đối tác và theo người làm, cùng nút sao lưu ra Excel và khôi phục từ Excel. Giao diện trắng đen với điểm nhấn đỏ cam, giống một bảng tính quản lý dự án.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
@@ -53,6 +53,16 @@ button.kpi:focus-visible{outline:2px solid #fff;outline-offset:-2px}
 .vtog{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .vtog button{white-space:nowrap;flex:none;border:1px solid var(--ln);background:var(--card);color:var(--ink);border-radius:6px;padding:4px 10px;font-size:13px;min-height:32px;cursor:pointer}
 .addw{flex:1 1 100%;font-size:16px}
+#fX{flex:none;width:48px;padding:0;font-size:26px;line-height:1;color:var(--acc);border-color:var(--acc)}
+#fX[hidden]{display:none}
+.bk[hidden]{display:none}
+.crow .rs{grid-row:1/3;grid-column:3;align-self:center}
+.crow.ar{grid-template-columns:minmax(0,1fr) auto auto}
+.crow .rs .btn{min-height:36px;padding:4px 10px;font-size:13px}
+.pv{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 14px;padding:9px 0;border-bottom:1px solid var(--ln);align-items:baseline}
+.pv.me{background:var(--soft);padding-inline:8px;border-radius:6px}
+.pv .small{grid-column:1/-1}
+.pv b.num{font-size:22px}
 .dsec{margin-bottom:26px}
 .drow button.c{border:0;background:none;padding:6px 4px;min-height:38px;cursor:pointer;color:var(--blue);text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:13px}
 .arow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--ln);min-height:50px}
@@ -175,10 +185,10 @@ pre,.scroll{overflow-x:auto}
  h1{font-size:28px}
  header .top{align-items:center;gap:10px}
  header .top .btn{min-height:40px;padding:8px 12px;font-size:15px}
- .kpis{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px}
+ .kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px}
  .kpi{padding:8px 8px 10px 0}.kpi.hot{padding-left:8px}
+ .debtHead{grid-template-columns:1fr 1fr;gap:10px}.debtHead .num{font-size:26px!important}.debtHead .note{font-size:12px}
  .kpi .l{font-size:12px}.kpi .num{font-size:22px}
- .kpi:nth-child(4){grid-column:span 2}
  .df>div{flex:1}.df>div .btn{flex:1}
  nav button{font-size:15px;padding:12px 10px}
  main{padding-top:14px}
@@ -210,13 +220,14 @@ pre,.scroll{overflow-x:auto}
   <div class="wrap">
     <div class="top">
       <div>
-        <h1>Sổ công việc điện nước</h1>
+        <h1>Quản lý công việc</h1>
       </div>
     </div>
     <div class="kpis" id="kpis"></div>
     <nav role="tablist">
       <button role="tab" id="tab-list" aria-selected="true">Công việc</button>
       <button role="tab" id="tab-debt" aria-selected="false">Công nợ</button>
+      <button role="tab" id="tab-arch" aria-selected="false">Đã xong</button>
       <button role="tab" id="tab-data" aria-selected="false">Dữ liệu</button>
     </nav>
   </div>
@@ -230,7 +241,7 @@ pre,.scroll{overflow-x:auto}
   <section id="viewList">
     <div class="tools">
       <div class="srow"><input id="q" type="search" placeholder="Tìm việc, đối tác, người làm…" aria-label="Tìm kiếm">
-      <button type="button" class="btn ghost" id="advBtn" aria-expanded="false" aria-controls="adv">Tìm kiếm mở rộng</button></div>
+      <button type="button" class="btn ghost" id="advBtn" aria-expanded="false" aria-controls="adv">Tìm kiếm mở rộng</button><button type="button" class="btn ghost" id="fX" aria-label="Tắt toàn bộ lọc" title="Tắt toàn bộ lọc" hidden>×</button></div>
       <button type="button" class="btn addw" id="addBtn">+ Thêm công việc</button>
       <div id="adv" hidden>
       <select id="fPartner" aria-label="Lọc đối tác"></select>
@@ -239,7 +250,7 @@ pre,.scroll{overflow-x:auto}
       <select id="fPerson" aria-label="Lọc người làm"></select>
       <select id="fDebt" aria-label="Lọc công nợ"><option value="">Tất cả công nợ</option><option value="e">Còn lại điện</option><option value="w">Còn nợ nước</option><option value="any">Còn điện hoặc nước</option></select>
       <select id="fSort" aria-label="Sắp xếp"><option value="new">Mới nhất trước</option><option value="old">Cũ nhất trước</option><option value="due">Hạn nộp gần nhất</option><option value="owe">Còn nợ nhiều nhất</option></select>
-      <label><input type="checkbox" id="fHide"> Ẩn việc đã Xong</label>
+      <input type="checkbox" id="fHide" hidden>
       <button type="button" class="btn ghost" id="advClear">Bỏ lọc</button>
       </div>
     </div>
@@ -247,6 +258,11 @@ pre,.scroll{overflow-x:auto}
     <div id="table"><div class="empty">Đang tải dữ liệu…</div></div>
   </section>
   <section id="viewDebt" hidden></section>
+  <section id="viewArch" hidden>
+    <div class="tools"><div class="srow"><input id="q2" type="search" placeholder="Tìm trong việc đã thanh toán xong…" aria-label="Tìm việc đã xong"></div></div>
+    <p class="note" id="count2"></p>
+    <div id="archList"></div>
+  </section>
   <section id="viewData" hidden></section>
 </main>
 
@@ -268,7 +284,7 @@ pre,.scroll{overflow-x:auto}
           <label>Ngày giao<input id="pGiven" type="date"></label>
           <label>Hạn nộp hồ sơ<input id="pDue" type="date"></label>
           <label>Diện tích (m²)<input id="pArea" type="number" min="0" step="any" inputmode="decimal"></label>
-          <label class="chk"><input id="pDone" type="checkbox"> Xong</label>
+          <label class="chk"><input id="pDone" type="checkbox"> Đã thanh toán xong</label>
         </div>
         <div class="f" style="margin-top:12px">
           <label>Ghi chú<textarea id="pNote" rows="2"></textarea></label>
@@ -400,7 +416,7 @@ const boot=async()=>{
 };
 
 /* ---------- render ---------- */
-function render(){fillFilters();renderKpis();renderList();if(view==='debt')renderDebt();if(view==='data')renderData();showBk()}
+function render(){fillFilters();renderKpis();renderList();if(view==='arch')renderArch();if(view==='debt')renderDebt();if(view==='data')renderData();showBk()}
 function fillFilters(){
   const keep=(id,html)=>{const el=$(id),v=el.value;el.innerHTML=html;el.value=v;if(el.value!==v)el.value=''};
   const opts=(arr,all)=>`<option value="">${all}</option>`+arr.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
@@ -413,22 +429,23 @@ function fillFilters(){
 }
 function totals(){
   let e=0,w=0,open=0,late=0;
-  for(const p of items){const c=calc(p);e+=c.e.rem;w+=c.w.rem;if(p.status!==DONE)open++;if(c.dd!=null&&c.dd<0)late++}
-  return{e,w,open,late,eAdj:e+adjust};
+  let act=0,arch=0;
+  for(const p of items){const c=calc(p);e+=c.e.rem;w+=c.w.rem;if(p.done){arch++;continue}act++;if(p.status!==DONE)open++;if(c.dd!=null&&c.dd<0)late++}
+  return{e,w,open,late,act,arch,eAdj:e+adjust};
 }
 function renderKpis(){
   const t=totals();
-  const ks=[['Công việc',items.length,'','all'],['Chưa hoàn thành',t.open,'','open'],['Quá hạn nộp',t.late,t.late?'lt':'','late'],['Còn lại điện',short(t.eAdj),'hot','e'],['Còn nợ nước',short(t.w),'','w']];
+  const ks=[['Đang làm',t.act,'','all'],['Chưa hoàn thành',t.open,'','open'],['Quá hạn nộp',t.late,t.late?'lt':'','late'],['Đã xong',t.arch,'','arch']];
   const cur=$('fStatus').value==='__open'?'open':$('fStatus').value==='__late'?'late':$('fDebt').value==='e'?'e':$('fDebt').value==='w'?'w':'';
-  $('kpis').innerHTML=ks.map(([l,v,c,key])=>`<button type="button" class="kpi ${c}${view==='list'&&cur===key?' sel':''}" data-k="${key}"><div class="l">${l}</div><div class="num">${esc(v)}</div></button>`).join('');
+  $('kpis').innerHTML=ks.map(([l,v,c,key])=>`<button type="button" class="kpi ${c}${(view==='list'&&cur===key)||(view==='arch'&&key==='arch')?' sel':''}" data-k="${key}"><div class="l">${l}</div><div class="num">${esc(v)}</div></button>`).join('');
 }
 const stCls=s=>({'Cần làm':'st-todo','Pending':'st-pend','Đợi tài liệu':'st-wait','Chỉnh sửa':'st-wait','Đã gửi':'st-sent','Đã hoàn thành':'st-done'}[s]||'');
 const remHtml=x=>!x.total&&!x.paid?'':x.rem>0?`<span class="owe">${esc(k(x.rem))}</span>`:x.rem<0?`<span class="neg" title="Đã trả nhiều hơn thành tiền">${esc(k(x.rem))}</span>`:'<span class="zero">Đủ</span>';
 const dueHtml=(p,c)=>!p.due?'':c.dd==null?esc(fmtDate(p.due)):c.dd<0?`<span class="late">Quá ${-c.dd} ngày</span>`:c.dd<=3?`<span class="soon">${esc(fmtDate(p.due))} · còn ${c.dd} ngày</span>`:esc(fmtDate(p.due));
-function filtered(){
+function filtered(withDone){
   const q=$('q').value.trim().toLowerCase(),fp=$('fPartner').value,fs=$('fStage').value,ft=$('fStatus').value,fn=$('fPerson').value,fd=$('fDebt').value,hide=$('fHide').checked;
   const rows=items.map(p=>({p,c:calc(p)})).filter(({p,c})=>{
-    if(hide&&p.done)return false;
+    if(!withDone&&p.done)return false;
     if(fp&&p.partner!==fp)return false;
     if(fs&&p.stage!==fs)return false;
     if(ft==='__open'){if(p.status===DONE)return false}else if(ft==='__late'){if(!(c.dd!=null&&c.dd<0))return false}else if(ft&&p.status!==ft)return false;
@@ -443,23 +460,45 @@ function filtered(){
   rows.sort(s==='old'?(a,b)=>o(a)-o(b):s==='due'?(a,b)=>(a.c.dd??1e9)-(b.c.dd??1e9)||o(b)-o(a):s==='owe'?(a,b)=>(b.c.e.rem+b.c.w.rem)-(a.c.e.rem+a.c.w.rem):(a,b)=>o(b)-o(a));
   return rows;
 }
+const mny=x=>!x.total&&!x.paid?'':x.rem>0?`<span class="owe">${esc(k(x.rem))}</span>`:x.rem<0?`<span class="neg">${esc(k(x.rem))}</span>`:'<span class="zero">Đủ</span>';
+function crowHtml(p,c,arch){const e=mny(c.e),w=mny(c.w);
+  return `<div class="crow${arch?' ar':''}" data-id="${esc(p.id)}" role="button" tabindex="0">
+  <div class="t"><span class="code">${esc(p.code)}</span><b>${esc(p.name)}</b></div>
+  <div class="m">${e?`<i>Đ</i>${e}`:''}</div>
+  ${arch?`<div class="rs"><button type="button" class="btn ghost" data-restore="${esc(p.id)}">Khôi phục</button></div>`:''}
+  <div class="s">${[esc(p.partner),esc(p.stage),!arch&&p.status?`<span class="pill ${stCls(p.status)}">${esc(p.status)}</span>`:'',!arch&&p.due?dueHtml(p,c):''].filter(Boolean).join(' · ')}</div>
+  <div class="m">${w?`<i>N</i>${w}`:''}</div></div>`}
+let shown2=100;
+function renderArch(){
+  const q=norm($('q2').value);
+  const rows=items.filter(p=>p.done).map(p=>({p,c:calc(p)})).filter(({p})=>!q||norm([p.code,p.partner,p.name,p.note,p.e?.name,p.w?.name,p.stage].join(' ')).includes(q));
+  rows.sort((a,b)=>(b.p.updated||0)-(a.p.updated||0)||(num(b.p.order)-num(a.p.order)));
+  $('count2').textContent=`${rows.length} việc đã thanh toán xong`;
+  $('archList').innerHTML=rows.length?`<div class="clist">${rows.slice(0,shown2).map(({p,c})=>crowHtml(p,c,true)).join('')}</div>${rows.length>shown2?`<button class="btn ghost more" id="more2">Xem thêm (còn ${rows.length-shown2})</button>`:''}`:'<div class="empty">Chưa có việc nào ở đây. Tick “Xong” hoặc bấm “Xóa” ở một công việc để chuyển vào đây.</div>';
+  $('more2')?.addEventListener('click',()=>{shown2+=100;renderArch()});
+}
+$('q2').addEventListener('input',()=>{shown2=100;renderArch()});
+$('archList').addEventListener('click',async e=>{
+  const r=e.target.closest('[data-restore]');
+  if(r){e.stopPropagation();const p=items.find(x=>x.id===r.dataset.restore);if(!p)return;
+    const n={...p,done:false};
+    try{await saveItem(n);toast('Đã đưa về danh sách Công việc')}catch(err){toast('Không lưu được')}return}
+  const row=e.target.closest('[data-id]');if(row){const p=items.find(x=>x.id===row.dataset.id);if(p)openDlg(p)}
+});
+$('archList').addEventListener('keydown',e=>{const r=e.target.closest('.crow');if(r&&e.target===r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();r.click()}});
 function renderList(){
   if(mode==='loading')return;
   const rows=filtered();
-  let se=0,sw=0;for(const{c}of rows){se+=c.e.rem;sw+=c.w.rem}
-  $('count').textContent=`${rows.length}/${items.length} việc · điện còn ${k(se)} · nước còn ${k(sw)}`;
+  const fAny=$('q').value.trim()||FIL.some(id=>$(id).value&&id!=='fHide'),nd=fAny?filtered(true).length-rows.length:0;
+  $('count').textContent=`${rows.length} việc`+(nd>0?` · thêm ${nd} việc ở mục Đã xong`:'');
+  if(!items.length||!rows.length&&!fAny&&items.length){$('table').innerHTML=items.length?'<div class="empty">Không còn việc nào đang làm. Xem mục Đã xong.</div>':'<div class="empty">Chưa có công việc nào. Bấm “+ Thêm công việc” để bắt đầu.</div>';return}
   if(!items.length){$('table').innerHTML='<div class="empty">Chưa có công việc nào. Bấm “+ Thêm công việc” để bắt đầu.</div>';return}
   if(!rows.length){$('table').innerHTML='<div class="empty">Không tìm thấy công việc phù hợp.</div>';return}
   const vis=rows.slice(0,shown);
   const more=rows.length>shown?`<button class="btn ghost more" id="moreBtn">Xem thêm ${Math.min(100,rows.length-shown)} dòng (còn ${rows.length-shown})</button>`:'';
   if(compact()){
-    const mny=x=>!x.total&&!x.paid?'':x.rem>0?`<span class="owe">${esc(k(x.rem))}</span>`:x.rem<0?`<span class="neg">${esc(k(x.rem))}</span>`:'<span class="zero">Đủ</span>';
-    $('table').innerHTML=`<div class="clist">${vis.map(({p,c})=>{const e=mny(c.e),w=mny(c.w);
-      return `<div class="crow${p.done?' done':''}" data-id="${esc(p.id)}" role="button" tabindex="0">
-      <div class="t"><span class="code">${p.done?'✓ ':''}${esc(p.code)}</span><b>${esc(p.name)}</b></div>
-      <div class="m">${e?`<i>Đ</i>${e}`:''}</div>
-      <div class="s">${[esc(p.partner),esc(p.stage),p.status?`<span class="pill ${stCls(p.status)}">${esc(p.status)}</span>`:'',p.due?dueHtml(p,c):''].filter(Boolean).join(' · ')}</div>
-      <div class="m">${w?`<i>N</i>${w}`:''}</div></div>`}).join('')}</div>${more}`;
+    const _m=x=>!x.total&&!x.paid?'':x.rem>0?`<span class="owe">${esc(k(x.rem))}</span>`:x.rem<0?`<span class="neg">${esc(k(x.rem))}</span>`:'<span class="zero">Đủ</span>';
+    $('table').innerHTML=`<div class="clist">${vis.map(({p,c})=>crowHtml(p,c)).join('')}</div>${more}`;
     $('moreBtn')?.addEventListener('click',()=>{shown+=100;renderList()});return;
   }
   $('table').innerHTML=`<table class="stack"><thead><tr><th>Mã</th><th>Đối tác</th><th>Tên dự án</th><th>Giai đoạn</th><th>Tình trạng</th><th>Hạn nộp</th><th>Điện</th><th class="r">Còn lại điện</th><th>Nước</th><th class="r">Còn nợ nước</th></tr></thead><tbody>
@@ -486,11 +525,13 @@ function renderDebt(){
     <div class="num" style="font-size:24px">${remHtml(o)}</div><div class="bar"><i style="width:${Math.max(0,o.rem)/mx(a)*100}%"></i></div></div>`).join('');
   const cnt=(arr,key,filt)=>`<div class="counts">${arr.map(s=>`<button data-filter="${filt}" data-v="${esc(s)}">${esc(s)}<b>${items.filter(p=>key(p)===s).length}</b></button>`).join('')}</div>`;
   const persons=uniq(items.map(p=>p.e?.name));
+  const byE=group(p=>p.e?.name,'e').filter(o=>o.total||o.paid),viet=byE.find(o=>o.name==='Việt');
   $('viewDebt').innerHTML=`
   <div class="debtHead">
     <div class="big acc"><div class="note">Còn lại điện (sau điều chỉnh)</div><div class="num">${esc(k(t.eAdj))}</div><div class="small">${esc(short(t.eAdj))}</div></div>
     <div class="big"><div class="note">Còn nợ nước</div><div class="num">${esc(k(t.w))}</div><div class="small">${esc(short(t.w))}</div></div>
     <div class="big"><div class="note">Chênh lệch (điện − nước)</div><div class="num">${esc(k(t.eAdj-t.w))}</div><div class="small">${esc(short(t.eAdj-t.w))}</div></div>
+    ${viet?`<div class="big"><div class="note">Việt đã được thanh toán</div><div class="num">${esc(k(viet.paid))}</div><div class="small">${esc(short(viet.paid))} · trên tổng ${esc(k(viet.total))} · còn ${esc(k(viet.rem))}</div></div>`:''}
   </div>
   <div class="adj">Còn lại điện chưa điều chỉnh: <b>${esc(k(t.e))}</b> · Điều chỉnh (nghìn đ):
     <input id="adjIn" type="number" step="any" value="${esc(adjust)}" aria-label="Điều chỉnh"><button class="btn ghost" id="adjSave" style="min-height:40px;padding:6px 14px">Lưu</button></div>
@@ -498,6 +539,8 @@ function renderDebt(){
     <div><h2>Theo đối tác (phần điện)</h2>${rowsOf(byP,'','fPartner')||'<div class="empty">Chưa có số liệu.</div>'}</div>
     <div><h2>Theo người làm nước</h2>${rowsOf(byW,'w','fPerson')||'<div class="empty">Chưa có số liệu.</div>'}</div>
   </div>
+  <h2>Người làm điện: đã thanh toán</h2>
+  ${byE.sort((a,b)=>b.paid-a.paid).map(o=>`<div class="pv${o.name==='Việt'?' me':''}"><b>${esc(o.name)}</b><span class="small" style="grid-column:auto">Thành tiền ${esc(k(o.total))}</span><b class="num">${esc(k(o.paid))}</b><div class="small">${o.n} việc · còn lại ${esc(k(o.rem))}</div></div>`).join('')||'<div class="empty">Chưa có số liệu.</div>'}
   <h2>Số việc theo tình trạng</h2>${cnt(STATUSES,p=>p.status,'fStatus')}
   <h2>Số việc theo giai đoạn</h2>${cnt(STAGES,p=>p.stage,'fStage')}
   <h2>Số việc theo người làm điện</h2>${cnt(persons,p=>p.e?.name,'fPerson')}`;
@@ -523,6 +566,7 @@ $('table').addEventListener('keydown',e=>{const r=e.target.closest('.crow');if(r
 /* ---------- bấm ô số liệu ---------- */
 $('kpis').addEventListener('click',e=>{
   const b=e.target.closest('[data-k]');if(!b)return;const key=b.dataset.k;
+  if(key==='arch'){setView('arch');return}
   const again=b.classList.contains('sel');
   for(const id of ['fPartner','fStage','fStatus','fPerson','fDebt'])$(id).value='';$('q').value='';$('fHide').checked=false;$('fSort').value='new';
   if(!again){if(key==='open')$('fStatus').value='__open';if(key==='late'){$('fStatus').value='__late';$('fSort').value='due'}if(key==='e'||key==='w'){$('fDebt').value=key;$('fSort').value='owe'}}
@@ -592,13 +636,14 @@ const optList=(arr,all)=>(all?`<option value="">${all}</option>`:'')+arr.map(s=>
 $('fStage').innerHTML=optList(STAGES,'Tất cả giai đoạn');$('fStatus').innerHTML='<option value="">Tất cả tình trạng</option><option value="__open">Chưa hoàn thành</option><option value="__late">Quá hạn nộp</option>'+optList(STATUSES,'');
 $('pStage').innerHTML=optList(STAGES,'—');$('pStatus').innerHTML=optList(STATUSES,'—');
 const FIL=['fPartner','fStage','fStatus','fPerson','fDebt','fHide'];
-function advLabel(){const n=FIL.filter(id=>id==='fHide'?$(id).checked:$(id).value).length;$('advBtn').textContent=n?`Lọc (${n})`:'Tìm kiếm mở rộng';$('advBtn').classList.toggle('on',n>0)}
+function advLabel(){const n=FIL.filter(id=>id==='fHide'?$(id).checked:$(id).value).length;$('fX').hidden=!(n||$('q').value.trim()||$('fSort').value!=='new');$('advBtn').textContent=n?`Lọc (${n})`:'Tìm kiếm mở rộng';$('advBtn').classList.toggle('on',n>0)}
 for(const id of ['q','fSort',...FIL])$(id).addEventListener('input',()=>{shown=100;advLabel();renderList();renderKpis()});
 $('advBtn').onclick=()=>{const h=!$('adv').hidden;$('adv').hidden=h;$('advBtn').setAttribute('aria-expanded',!h)};
+$('fX').onclick=()=>{for(const id of FIL)id==='fHide'?$(id).checked=false:$(id).value='';$('q').value='';$('fSort').value='new';advLabel();shown=100;renderList();renderKpis();toast('Đã tắt toàn bộ lọc')};
 $('advClear').onclick=()=>{for(const id of FIL)id==='fHide'?$(id).checked=false:$(id).value='';advLabel();shown=100;renderList();renderKpis()};
-function setView(v){view=v;for(const x of ['list','debt','data']){$('tab-'+x).setAttribute('aria-selected',v===x)}$('viewList').hidden=v!=='list';$('viewDebt').hidden=v!=='debt';$('viewData').hidden=v!=='data';$('bkBox').hidden=v!=='list'&&v!=='data';if(v==='debt')renderDebt();if(v==='data'){dEdit=null;renderData()}renderKpis();const h=v==='debt'?'#cong-no':v==='data'?'#du-lieu':'';if(location.hash!==h)history.replaceState(null,'',h||location.pathname+location.search)}
-$('tab-list').onclick=()=>setView('list');$('tab-debt').onclick=()=>setView('debt');$('tab-data').onclick=()=>setView('data');
-addEventListener('hashchange',()=>setView(location.hash==='#cong-no'?'debt':location.hash==='#du-lieu'?'data':'list'));
+function setView(v){view=v;$('viewArch').hidden=v!=='arch';if(v==='arch'){shown2=100;renderArch()}for(const x of ['list','debt','arch','data']){$('tab-'+x).setAttribute('aria-selected',v===x)}$('viewList').hidden=v!=='list';$('viewDebt').hidden=v!=='debt';$('viewData').hidden=v!=='data';$('bkBox').hidden=v!=='list'&&v!=='data';if(v==='debt')renderDebt();if(v==='data'){dEdit=null;renderData()}renderKpis();const h=v==='debt'?'#cong-no':v==='data'?'#du-lieu':v==='arch'?'#da-xong':'';if(location.hash!==h)history.replaceState(null,'',h||location.pathname+location.search)}
+$('tab-list').onclick=()=>setView('list');$('tab-debt').onclick=()=>setView('debt');$('tab-data').onclick=()=>setView('data');$('tab-arch').onclick=()=>setView('arch');
+addEventListener('hashchange',()=>setView(location.hash==='#cong-no'?'debt':location.hash==='#du-lieu'?'data':location.hash==='#da-xong'?'arch':'list'));
 if(location.hash==='#cong-no')setView('debt');if(location.hash==='#du-lieu')setView('data');
 vLabel();
 $('table').addEventListener('click',e=>{const tr=e.target.closest('[data-id]');if(tr){const p=items.find(x=>x.id===tr.dataset.id);if(p)openDlg(p)}});
@@ -618,7 +663,7 @@ function fillDlg(){
     <label>Giá khoán (nghìn)<input id="${t}Fixed" type="number" min="0" step="any" inputmode="decimal" placeholder="Trọn gói" value="${esc(draft[t]?.fixed)}"></label></div>
     <div class="calc" id="${t}Calc"></div></div>`).join('');
   $('payDate').value=today();$('payAmt').value='';$('payNote').value='';
-  $('delBtn').textContent='Xóa công việc';$('delBtn').hidden=!!draft.isNew;
+  $('delBtn').textContent=draft.done?'Xóa hẳn':'Xóa';$('delBtn').hidden=!!draft.isNew;
   drawCalc();drawPays();drawTasks();
 }
 function readDlg(){
@@ -681,12 +726,14 @@ $('form').addEventListener('submit',async e=>{
   p.area=has(p.area)?num(p.area):'';
   for(const t of ['e','w'])p[t]={name:(p[t].name||'').trim(),price:has(p[t].price)?num(p[t].price):'',fixed:has(p[t].fixed)?num(p[t].fixed):''};
   $('saveBtn').disabled=true;
-  try{await saveItem(p);toast('Đã lưu');close()}catch(err){toast('Không lưu được: '+(err?.message||'lỗi'))}
+  try{const was=items.find(x=>x.id===p.id)?.done;await saveItem(p);toast(p.done&&!was?'Đã chuyển sang mục Đã xong':!p.done&&was?'Đã đưa về danh sách Công việc':'Đã lưu');close()}catch(err){toast('Không lưu được: '+(err?.message||'lỗi'))}
   $('saveBtn').disabled=false;
 });
 $('delBtn').onclick=async()=>{
-  if(!delArm){delArm=true;$('delBtn').textContent='Bấm lần nữa để xóa';return}
-  try{await removeItem(draft.id);toast('Đã xóa');close()}catch(err){toast('Không xóa được')}
+  if(!draft.done){readDlg();const p={...draft,done:true};delete p.isNew;
+    try{await saveItem(p);toast('Đã chuyển sang mục Đã xong');close()}catch(err){toast('Không lưu được')}return}
+  if(!delArm){delArm=true;$('delBtn').textContent='Bấm lần nữa: xóa vĩnh viễn';return}
+  try{await removeItem(draft.id);toast('Đã xóa vĩnh viễn');close()}catch(err){toast('Không xóa được')}
 };
 $('addBtn').onclick=()=>openDlg(blank());
 

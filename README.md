@@ -1,4 +1,4 @@
-# Sổ công việc điện nước
+# Quản lý công việc
 
 App ghi công việc, đơn giá theo m², tạm ứng / thanh toán và công nợ phần điện, phần nước.
 Chạy trên iPhone, iPad, Android và máy tính; dùng được khi không có mạng.
