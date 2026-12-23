@@ -156,8 +156,12 @@ label.chk input{width:22px;height:22px;min-height:0}
 .tbox{border:1px solid var(--ln);border-radius:10px;padding:14px}
 .tbox h4{margin:0 0 10px;font-size:17px}
 .tbox.e h4{color:var(--acc)}.tbox.w h4{color:var(--blue)}
-.pgrid{display:grid;grid-template-columns:44px repeat(3,minmax(0,1fr));gap:6px 8px;align-items:center;margin-top:12px}
+.pgrid{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(3,minmax(0,1fr));gap:6px 8px;align-items:center;margin-top:12px}
 .pgrid .h{font-size:12px;color:var(--mut);line-height:1.2}.pgrid .h small{display:block;font-size:10.5px}
+.pgrid .nm{display:block;position:relative;min-width:0}
+.pgrid .nm input{border-left:4px solid var(--acc)}.pgrid .nm.w input{border-left-color:var(--blue)}
+.pgrid .nm input::placeholder{font-size:13px}
+.pgrid .sug{right:auto;width:240px;max-width:80vw}
 .pgrid .r{font-weight:600;font-size:14px}.pgrid .r.e{color:var(--acc)}.pgrid .r.w{color:var(--blue)}
 .pgrid input{min-width:0;width:100%;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--ln);border-radius:6px;padding:8px;min-height:42px}
 .pgrid output{font-weight:600;font-size:16px;padding:0 4px;font-variant-numeric:tabular-nums}
@@ -292,9 +296,9 @@ pre,.scroll{overflow-x:auto}
           <label class="chk"><input id="pDone" type="checkbox"> Đã thanh toán xong</label>
         </div>
         <div class="pgrid" role="group" aria-label="Đơn giá, thành tiền, khoán">
-          <span></span><span class="h">Đơn giá<small>nghìn/m²</small></span><span class="h">Thành tiền<small>nghìn</small></span><span class="h">Khoán<small>nghìn</small></span>
-          <span class="r e">Điện</span><input id="ePrice" type="number" min="0" step="any" inputmode="decimal" aria-label="Đơn giá điện"><output id="eTot" aria-label="Thành tiền điện">0</output><input id="eFixed" type="number" min="0" step="any" inputmode="decimal" placeholder="—" aria-label="Khoán điện">
-          <span class="r w">Nước</span><input id="wPrice" type="number" min="0" step="any" inputmode="decimal" aria-label="Đơn giá nước"><output id="wTot" aria-label="Thành tiền nước">0</output><input id="wFixed" type="number" min="0" step="any" inputmode="decimal" placeholder="—" aria-label="Khoán nước">
+          <span class="h">Người làm</span><span class="h">Đơn giá<small>nghìn/m²</small></span><span class="h">Thành tiền<small>nghìn</small></span><span class="h">Khoán<small>nghìn</small></span>
+          <label class="nm e"><input id="eName" data-sug="e" autocomplete="off" autocapitalize="words" placeholder="Người làm điện" aria-label="Người làm điện"></label><input id="ePrice" type="number" min="0" step="any" inputmode="decimal" aria-label="Đơn giá điện"><output id="eTot" aria-label="Thành tiền điện">0</output><input id="eFixed" type="number" min="0" step="any" inputmode="decimal" placeholder="—" aria-label="Khoán điện">
+          <label class="nm w"><input id="wName" data-sug="w" autocomplete="off" autocapitalize="words" placeholder="Người làm nước" aria-label="Người làm nước"></label><input id="wPrice" type="number" min="0" step="any" inputmode="decimal" aria-label="Đơn giá nước"><output id="wTot" aria-label="Thành tiền nước">0</output><input id="wFixed" type="number" min="0" step="any" inputmode="decimal" placeholder="—" aria-label="Khoán nước">
         </div>
         <div class="f" style="margin-top:12px">
           <label>Ghi chú<textarea id="pNote" rows="2"></textarea></label>
@@ -304,7 +308,7 @@ pre,.scroll{overflow-x:auto}
         </div>
       </fieldset>
       <fieldset>
-        <legend>Người làm &amp; đơn giá</legend>
+        <legend>Tiền điện, nước</legend>
         <div class="two" id="tradeBoxes"></div>
       </fieldset>
       <fieldset>
@@ -672,9 +676,8 @@ function fillDlg(){
   for(const [id,key] of Object.entries(F))$(id).value=draft[key]??'';
   $('pDone').checked=!!draft.done;
   $('tradeBoxes').innerHTML=['e','w'].map(t=>`<div class="tbox ${t}"><h4>Phần ${TR[t].toLowerCase()}</h4>
-    <div class="f"><label class="full">Người làm<input id="${t}Name" data-sug="${t}" autocomplete="off" autocapitalize="words" value="${esc(draft[t]?.name)}"></label></div>
     <div class="calc" id="${t}Calc"></div></div>`).join('');
-  for(const t of ['e','w']){$(t+'Price').value=draft[t]?.price??'';$(t+'Fixed').value=draft[t]?.fixed??''}
+  for(const t of ['e','w']){$(t+'Name').value=draft[t]?.name??'';$(t+'Price').value=draft[t]?.price??'';$(t+'Fixed').value=draft[t]?.fixed??''}
   $('payDate').value=today();$('payAmt').value='';$('payNote').value='';
   $('delBtn').textContent=draft.done?'Xóa hẳn':'Xóa';$('delBtn').hidden=!!draft.isNew;
   drawCalc();drawPays();drawTasks();
