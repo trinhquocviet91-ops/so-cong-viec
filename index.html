@@ -285,7 +285,7 @@ pre,.scroll{overflow-x:auto}
         <div class="f">
           <label>Mã<input id="pCode"></label>
           <label>Đối tác<input id="pPartner" data-sug="partner" autocomplete="off" autocapitalize="words"></label>
-          <label class="full">Tên dự án / mô tả *<input id="pName" required></label>
+          <label class="full">Tên dự án / mô tả *<input id="pName" required autocapitalize="characters" style="text-transform:uppercase"></label>
           <label>Giai đoạn<select id="pStage"></select></label>
           <label>Tình trạng<select id="pStatus"></select></label>
           <label>Diện tích (m²)<input id="pArea" type="number" min="0" step="any" inputmode="decimal"></label>
@@ -406,11 +406,13 @@ async function saveAdjust(v){
   if(mode==='db')await db.doc('meta/settings').set({adjust:v});
   else{saveLocal();render()}
 }
+const up=v=>String(v||'').toLocaleUpperCase('vi');
+function upAll(){let n=0;for(const p of items){const u=up(p.name);if(p.name&&p.name!==u){p.name=u;n++}}return n}
 function useLocal(msg){
   if(mode==='db')return;
   mode='local';let d=loadLocal();
   if(!d.items){const sd=document.getElementById('seed');if(sd){try{d=JSON.parse(sd.textContent);items=d.items||[];adjust=d.adjust||0;saveLocal()}catch(e){}}}
-  items=d.items||[];adjust=d.adjust||0;lists={partner:[],e:[],w:[],...(d.lists||{})};
+  items=d.items||[];adjust=d.adjust||0;lists={partner:[],e:[],w:[],...(d.lists||{})};if(upAll())saveLocal();
   $('banner').innerHTML=msg?'<div class="banner">'+esc(msg)+'</div>':'';render();
 }
 const timer=setTimeout(()=>{if(mode==='loading')useLocal('Chưa kết nối được dữ liệu dùng chung, tạm lưu trên trình duyệt này.')},10000);
@@ -734,6 +736,7 @@ $('form').addEventListener('submit',async e=>{
   if(!draft.name.trim()){$('pName').focus();toast('Nhập tên dự án');return}
   const p={...draft};delete p.isNew;
   for(const key of ['code','partner','name','note','note2'])p[key]=(p[key]||'').trim();
+  p.name=up(p.name);
   p.area=has(p.area)?num(p.area):'';
   for(const t of ['e','w'])p[t]={name:(p[t].name||'').trim(),price:has(p[t].price)?num(p[t].price):'',fixed:has(p[t].fixed)?num(p[t].fixed):''};
   $('saveBtn').disabled=true;
@@ -916,6 +919,7 @@ async function applyImport(replace){
       if(data.adjust!=null)await saveAdjust(data.adjust);
     }else{
       if(replace)items=data.items;else{const m=new Map(items.map(x=>[x.id,x]));for(const p of data.items)m.set(p.id,p);items=[...m.values()]}
+      upAll();
       if(data.adjust!=null)adjust=data.adjust;
       if(data.lists)for(const kd of ['partner','e','w'])lists[kd]=replace?data.lists[kd]:[...new Set([...(lists[kd]||[]),...data.lists[kd]])];
       saveLocal();render();
