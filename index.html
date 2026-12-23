@@ -478,7 +478,7 @@ function crowHtml(p,c,arch){const e=mny(c.e),w=mny(c.w);
   <div class="t"><span class="code">${esc(p.code)}</span><b>${esc(p.name)}</b></div>
   <div class="m">${e?`<i>Đ</i>${e}`:''}</div>
   ${arch?`<div class="rs"><button type="button" class="btn ghost" data-restore="${esc(p.id)}">Khôi phục</button></div>`:''}
-  <div class="s">${[!arch?(p.due?`<span class="due">Hạn ${dueHtml(p,c)}</span>`:'Hạn —'):'',esc(p.partner),esc(p.stage),!arch&&p.status?`<span class="pill ${stCls(p.status)}">${esc(p.status)}</span>`:''].filter(Boolean).join(' · ')}</div>
+  <div class="s">${[!arch&&p.due?`<span class="due">Hạn ${dueHtml(p,c)}</span>`:'',esc(p.partner),esc(p.stage),!arch&&p.status?`<span class="pill ${stCls(p.status)}">${esc(p.status)}</span>`:''].filter(Boolean).join(' · ')}</div>
   <div class="m">${w?`<i>N</i>${w}`:''}</div></div>`}
 let shown2=100;
 function renderArch(){
