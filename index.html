@@ -169,6 +169,7 @@ label.chk input{width:22px;height:22px;min-height:0}
 .calc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;font-size:13px;color:var(--mut)}
 .calc b{display:block;font-size:17px;color:var(--ink)}
 .calc .red b{color:var(--acc)}
+.calc .qt{grid-column:1/-1;font-size:12.5px;color:#1f7a3f}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
 .list{display:flex;flex-direction:column;gap:6px;margin:10px 0}
 .li{display:flex;gap:10px;align-items:center;background:var(--soft);padding:8px 10px;border-radius:6px;font-size:14px;flex-wrap:wrap}
@@ -372,7 +373,9 @@ const calc=p=>{
   for(const t of ['e','w']){
     const w=p[t]||{},total=has(w.fixed)?num(w.fixed):area*num(w.price);
     const paid=(p.payments||[]).filter(x=>x.trade===t).reduce((s,x)=>s+num(x.amount),0);
-    r[t]={name:w.name||'',price:num(w.price),fixed:w.fixed,total,paid,rem:total-paid};
+    /* việc ở mục Đã xong: coi như đã quyết toán hết, không tính công nợ; dữ liệu đã lưu giữ nguyên */
+    r[t]=p.done?{name:w.name||'',price:num(w.price),fixed:w.fixed,total,paid:total,paidReal:paid,rem:0,settled:true}
+               :{name:w.name||'',price:num(w.price),fixed:w.fixed,total,paid,paidReal:paid,rem:total-paid};
   }
   r.dd=p.status===DONE?null:daysTo(p.due);
   return r;
@@ -479,12 +482,12 @@ function filtered(withDone){
   return rows;
 }
 const mny=x=>!x.total&&!x.paid?'':x.rem>0?`<span class="owe">${esc(k(x.rem))}</span>`:x.rem<0?`<span class="neg">${esc(k(x.rem))}</span>`:'<span class="zero">Đủ</span>';
-function crowHtml(p,c,arch){const e=mny(c.e),w=mny(c.w);
+function crowHtml(p,c,arch){const e=arch?'':mny(c.e),w=arch?'':mny(c.w);
   return `<div class="crow${arch?' ar':''}" data-id="${esc(p.id)}" role="button" tabindex="0">
   <div class="t"><span class="code">${esc(p.code)}</span><b>${esc(p.name)}</b></div>
   <div class="m">${e?`<i>Đ</i>${e}`:''}</div>
   ${arch?`<div class="rs"><button type="button" class="btn ghost" data-restore="${esc(p.id)}">Khôi phục</button></div>`:''}
-  <div class="s">${[!arch&&p.due?`<span class="due">Hạn ${dueHtml(p,c)}</span>`:'',esc(p.partner),esc(p.stage),!arch&&p.status?`<span class="pill ${stCls(p.status)}">${esc(p.status)}</span>`:''].filter(Boolean).join(' · ')}</div>
+  <div class="s">${[arch?'<span class="zero">Đã quyết toán</span>':'',!arch&&p.due?`<span class="due">Hạn ${dueHtml(p,c)}</span>`:'',esc(p.partner),esc(p.stage),!arch&&p.status?`<span class="pill ${stCls(p.status)}">${esc(p.status)}</span>`:''].filter(Boolean).join(' · ')}</div>
   <div class="m">${w?`<i>N</i>${w}`:''}</div></div>`}
 let shown2=100;
 function renderArch(){
@@ -687,7 +690,7 @@ function readDlg(){
   draft.done=$('pDone').checked;
   for(const t of ['e','w'])if($(t+'Name'))draft[t]={name:$(t+'Name').value,price:$(t+'Price').value,fixed:$(t+'Fixed').value};
 }
-function drawCalc(){const c=calc(draft);for(const t of ['e','w']){const x=c[t];$(t+'Tot').textContent=k(x.total);$(t+'Tot').classList.toggle('fx',has(draft[t]?.fixed));$(t+'Calc').innerHTML=`<div>Thành tiền<b>${esc(k(x.total))}</b></div><div>Đã thanh toán<b>${esc(k(x.paid))}</b></div><div class="red">Còn lại<b>${esc(k(x.rem))}</b></div>`}}
+function drawCalc(){const c=calc(draft);for(const t of ['e','w']){const x=c[t];$(t+'Tot').textContent=k(x.total);$(t+'Tot').classList.toggle('fx',has(draft[t]?.fixed));$(t+'Calc').innerHTML=`<div>Thành tiền<b>${esc(k(x.total))}</b></div><div>Đã thanh toán<b>${esc(k(x.paid))}</b></div><div class="red">Còn lại<b>${esc(k(x.rem))}</b></div>`+(x.settled?`<div class="qt">Đã quyết toán, không tính công nợ${x.paidReal!==x.total?` · đã ghi thanh toán ${esc(k(x.paidReal))}`:''}</div>`:'')}}
 function drawPays(){
   const ps=draft.payments||[];
   $('payList').innerHTML=ps.length?ps.map(x=>`<div class="li"><span class="pill">${TR[x.trade]}</span><span class="grow">${esc(x.note||'Thanh toán')}${x.date?' · '+esc(fmtDate(x.date)):''}</span><b>${esc(k(x.amount))}</b><button type="button" class="x" data-pay="${esc(x.id)}" aria-label="Xóa khoản">×</button></div>`).join(''):'<p class="note">Chưa có khoản thanh toán nào.</p>';
@@ -800,8 +803,8 @@ function buildXlsx(sheets){
 const M=v=>({v:typeof v==='number'?Math.round(v*1000)/1000:v,s:3});
 const COLS=[['ID',p=>p.id,10],['Mã',p=>p.code,8],['Đối tác',p=>p.partner,16],['Tên dự án',p=>p.name,30],['Giai đoạn',p=>p.stage,10],['Tình trạng',p=>p.status,14],
  ['Ngày giao',p=>p.given?{d:p.given}:'',11],['Hạn nộp',p=>p.due?{d:p.due}:'',11],['Ghi chú',p=>p.note,26],['Ghi chú 2',p=>p.note2,20],['Xong',p=>p.done?'x':'',6],['Diện tích (m²)',p=>has(p.area)?num(p.area):'',10],
- ['Người làm điện',p=>p.e?.name,12],['Đơn giá điện',p=>has(p.e?.price)?num(p.e.price):'',10],['Giá khoán điện',p=>has(p.e?.fixed)?M(num(p.e.fixed)):'',11],['Thành tiền điện',(p,c)=>M(c.e.total),12],['Đã TT điện',(p,c)=>M(c.e.paid),11],['Còn lại điện',(p,c)=>M(c.e.rem),11],
- ['Người làm nước',p=>p.w?.name,12],['Đơn giá nước',p=>has(p.w?.price)?num(p.w.price):'',10],['Giá khoán nước',p=>has(p.w?.fixed)?M(num(p.w.fixed)):'',11],['Thành tiền nước',(p,c)=>M(c.w.total),12],['Đã TT nước',(p,c)=>M(c.w.paid),11],['Còn nợ nước',(p,c)=>M(c.w.rem),11],['Thứ tự',p=>num(p.order)||'',7]];
+ ['Người làm điện',p=>p.e?.name,12],['Đơn giá điện',p=>has(p.e?.price)?num(p.e.price):'',10],['Giá khoán điện',p=>has(p.e?.fixed)?M(num(p.e.fixed)):'',11],['Thành tiền điện',(p,c)=>M(c.e.total),12],['Đã TT điện',(p,c)=>M(c.e.paidReal),11],['Còn lại điện',(p,c)=>M(c.e.rem),11],
+ ['Người làm nước',p=>p.w?.name,12],['Đơn giá nước',p=>has(p.w?.price)?num(p.w.price):'',10],['Giá khoán nước',p=>has(p.w?.fixed)?M(num(p.w.fixed)):'',11],['Thành tiền nước',(p,c)=>M(c.w.total),12],['Đã TT nước',(p,c)=>M(c.w.paidReal),11],['Còn nợ nước',(p,c)=>M(c.w.rem),11],['Thứ tự',p=>num(p.order)||'',7]];
 function exportBlob(){
   const list=items.slice().sort((a,b)=>(num(a.order)||0)-(num(b.order)||0));
   const main=[COLS.map(c=>c[0]),...list.map(p=>{const c=calc(p);return COLS.map(([,f])=>f(p,c)??'')})];
