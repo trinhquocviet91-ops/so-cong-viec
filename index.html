@@ -532,19 +532,19 @@ function renderList(){
 }
 addEventListener('claude:export',e=>e.detail.setRows('#table',filtered().map(({p,c})=>({'Mã':p.code||'','Đối tác':p.partner||'','Tên dự án':p.name||'','Giai đoạn':p.stage||'','Tình trạng':p.status||'','Hạn nộp':fmtDate(p.due),'Ghi chú':p.note||'','Người làm điện':c.e.name,'Thành tiền điện':c.e.total,'Đã TT điện':c.e.paid,'Còn lại điện':c.e.rem,'Người làm nước':c.w.name,'Thành tiền nước':c.w.total,'Đã TT nước':c.w.paid,'Còn nợ nước':c.w.rem,'Xong':p.done?'x':''}))));
 
-function group(key,t){
+function group(key,t,act){
   const g={};
-  for(const p of items){const c=calc(p),x=c[t],name=key(p)||'(Chưa ghi)';if(!x.total&&!x.paid&&t==='w'&&!p.w?.name)continue;
+  for(const p of items){if(act&&p.done)continue;const c=calc(p),x=c[t],name=key(p)||'(Chưa ghi)';if(!x.total&&!x.paid&&t==='w'&&!p.w?.name)continue;
     const o=g[name]||(g[name]={name,n:0,open:0,total:0,paid:0,rem:0});o.n++;if(p.status!==DONE)o.open++;o.total+=x.total;o.paid+=x.paid;o.rem+=x.rem}
   return Object.values(g).sort((a,b)=>b.rem-a.rem||b.n-a.n);
 }
 function renderDebt(){
   const t=totals();
-  const byP=group(p=>p.partner,'e'),byW=group(p=>p.w?.name,'w').filter(o=>o.name!=='Không có'||o.total);
+  const byP=group(p=>p.partner,'e',1),byW=group(p=>p.w?.name,'w',1).filter(o=>o.name!=='Không có'||o.total);
   const mx=a=>Math.max(1,...a.map(o=>o.rem));
   const rowsOf=(a,cls,filt)=>a.map(o=>`<div class="prow ${cls}" data-filter="${filt}" data-v="${esc(o.name)}"><div><b>${esc(o.name)}</b><div class="small">${o.n} việc${o.open?` · ${o.open} chưa xong`:''} · thành tiền ${esc(k(o.total))} · đã TT ${esc(k(o.paid))}</div></div>
     <div class="num" style="font-size:24px">${remHtml(o)}</div><div class="bar"><i style="width:${Math.max(0,o.rem)/mx(a)*100}%"></i></div></div>`).join('');
-  const cnt=(arr,key,filt)=>`<div class="counts">${arr.map(s=>`<button data-filter="${filt}" data-v="${esc(s)}">${esc(s)}<b>${items.filter(p=>key(p)===s).length}</b></button>`).join('')}</div>`;
+  const cnt=(arr,key,filt)=>`<div class="counts">${arr.map(s=>`<button data-filter="${filt}" data-v="${esc(s)}">${esc(s)}<b>${items.filter(p=>!p.done&&key(p)===s).length}</b></button>`).join('')}</div>`;
   const persons=uniq(items.map(p=>p.e?.name));
   const byE=group(p=>p.e?.name,'e').filter(o=>o.total||o.paid),viet=byE.find(o=>o.name==='Việt');
   $('viewDebt').innerHTML=`
@@ -813,8 +813,8 @@ function exportBlob(){
   for(const p of list){for(const x of p.payments||[])pays.push([p.id,p.code,p.name,TR[x.trade],x.note||'',x.date?{d:x.date}:'',M(num(x.amount))]);for(const x of p.tasks||[])tasks.push([p.id,p.code,p.name,TR[x.trade],x.title,x.st])}
   const t=totals(),H=v=>({v,s:1});
   const sum=[['Chỉ số','Giá trị (nghìn đ)','','','',''],['Còn lại điện (chưa điều chỉnh)',M(t.e)],['Điều chỉnh',M(adjust)],['Còn lại điện sau điều chỉnh',M(t.eAdj)],['Còn nợ nước',M(t.w)],['Chênh lệch (điện − nước)',M(t.eAdj-t.w)],['Ngày sao lưu',{d:today()}],[],
-    [H('Đối tác'),H('Số việc'),H('Chưa xong'),H('Thành tiền điện'),H('Đã thanh toán'),H('Còn lại')],...group(p=>p.partner,'e').map(o=>[o.name,o.n,o.open,M(o.total),M(o.paid),M(o.rem)]),[],
-    [H('Người làm nước'),H('Số việc'),H('Chưa xong'),H('Thành tiền nước'),H('Đã trả'),H('Còn nợ')],...group(p=>p.w?.name,'w').map(o=>[o.name,o.n,o.open,M(o.total),M(o.paid),M(o.rem)])];
+    [H('Đối tác'),H('Số việc'),H('Chưa xong'),H('Thành tiền điện'),H('Đã thanh toán'),H('Còn lại')],...group(p=>p.partner,'e',1).map(o=>[o.name,o.n,o.open,M(o.total),M(o.paid),M(o.rem)]),[],
+    [H('Người làm nước'),H('Số việc'),H('Chưa xong'),H('Thành tiền nước'),H('Đã trả'),H('Còn nợ')],...group(p=>p.w?.name,'w',1).map(o=>[o.name,o.n,o.open,M(o.total),M(o.paid),M(o.rem)])];
   return buildXlsx([{name:'Công việc',rows:main,widths:COLS.map(c=>c[2]),filter:true},{name:'Thanh toán',rows:pays,widths:[10,8,30,8,14,11,14],filter:true},{name:'Đầu việc',rows:tasks,widths:[10,8,30,8,40,12],filter:true},{name:'Tổng hợp',rows:sum,widths:[34,16,11,16,14,14]},{name:'Danh mục',rows:[[H('Loại'),H('Tên')],...DK.flatMap(([kd,title])=>namesOf(kd).map(([n])=>[title,n]))],widths:[18,30],filter:true}]);
 }
 const dlP=window.claude?.use?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
