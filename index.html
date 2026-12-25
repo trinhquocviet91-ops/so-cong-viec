@@ -414,6 +414,10 @@ async function saveAdjust(v){
   else{saveLocal();render()}
 }
 const up=v=>String(v||'').toLocaleUpperCase('vi');
+async function saveLists(){if(mode==='db')await db.doc('meta/lists').set({partner:lists.partner||[],e:lists.e||[],w:lists.w||[]});else saveLocal()}
+let upFixed=false;
+async function upFixDb(){if(upFixed)return;upFixed=true;const bad=items.filter(p=>p.name&&p.name!==up(p.name));
+  for(const p of bad){try{await retry(()=>db.doc('projects/'+p.id).set({...p,name:up(p.name)}))}catch(e){}}}
 function upAll(){let n=0;for(const p of items){const u=up(p.name);if(p.name&&p.name!==u){p.name=u;n++}}return n}
 function useLocal(msg){
   if(mode==='db')return;
@@ -431,8 +435,9 @@ const boot=async()=>{
     clearTimeout(timer);
     if(mode!=='db'){mode='db';$('banner').innerHTML=''}
     items=snap.docs.map(d=>({...d.data(),id:d.data().id||d.id}));
-    render();
+    render();upFixDb();
   },()=>{clearTimeout(timer);useLocal('Lỗi đọc dữ liệu dùng chung, tạm lưu trên trình duyệt này.')});
+  db.doc('meta/lists').onSnapshot(s=>{const v=s.exists?s.data():{};lists={partner:v.partner||[],e:v.e||[],w:v.w||[]};if(view==='data'&&!dEdit)renderData()},()=>{});
   db.doc('meta/settings').onSnapshot(s=>{adjust=s.exists?num(s.data().adjust):0;if(view==='debt')renderDebt();renderKpis()},()=>{});
 };
 
@@ -598,7 +603,7 @@ $('kpis').addEventListener('click',e=>{
 /* ---------- mục Dữ liệu: đối tác, người làm ---------- */
 const DK=[['partner','Đối tác',p=>p.partner,(p,v)=>{p.partner=v}],['e','Người làm điện',p=>p.e?.name,(p,v)=>{p.e={...(p.e||{}),name:v}}],['w','Người làm nước',p=>p.w?.name,(p,v)=>{p.w={...(p.w||{}),name:v}}]];
 let dEdit=null;
-function autoHtml(){const a=autoList();
+function autoHtml(){if(mode==='db')return `<div class="dsec"><h2>Sao lưu</h2><p class="note">Bản online lưu dữ liệu trên máy chủ. Thỉnh thoảng bấm “Sao lưu ra Excel” để có bản dự phòng.</p></div>`;const a=autoList();
   return `<div class="dsec" id="autoSec"><h2>Sao lưu tự động <span class="small">(${a.length})</span></h2>
   <p class="note">Mỗi ngày tự giữ 1 bản, thêm 1 bản trước khi khôi phục hoặc đổi tên; giữ ${AMAX} bản gần nhất. Bản sao nằm trong máy cùng dữ liệu, nên vẫn nên “Sao lưu ra Excel” định kỳ.</p>
   ${a.map((x,i)=>{let n='?';try{n=JSON.parse(x.raw).items.length}catch(e){}const d=new Date(x.t);
@@ -623,22 +628,25 @@ function renderData(){
 }
 function renameAll(kind,from,to){
   const[,,get,set]=DK.find(d=>d[0]===kind);let n=0;
-  for(const p of items)if((get(p)||'').trim()===from){set(p,to);p.updated=Date.now();n++}
+  const ch=[];for(const p of items)if((get(p)||'').trim()===from){set(p,to);p.updated=Date.now();ch.push(p)}
   lists[kind]=[...new Set((lists[kind]||[]).map(x=>x===from?to:x))];
-  return n;
+  return ch;
 }
-$('viewData').addEventListener('submit',e=>{
+$('viewData').addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target,kind=f.closest('.dsec').dataset.kind,v=f.v.value.trim().replace(/\s+/g,' ');
   if(f.classList.contains('dadd')){
     if(!v)return;
     if(namesOf(kind).some(([n])=>n.toLowerCase()===v.toLowerCase())){toast('Tên này đã có');return}
-    lists[kind]=[...(lists[kind]||[]),v];saveLocal();renderData();toast('Đã thêm '+v);return}
+    lists[kind]=[...(lists[kind]||[]),v];try{await saveLists()}catch(err){toast('Không lưu được');return}renderData();toast('Đã thêm '+v);return}
   const from=f.dataset.n;
   if(!v){toast('Tên không được để trống');return}
   if(v===from){dEdit=null;renderData();return}
   const exist=namesOf(kind).find(([n])=>n===v);
   if(exist&&!confirm(`“${v}” đã có. Gộp “${from}” vào “${v}”?`))return;
-  autoSnap(`Trước khi đổi “${from}”`);const n=renameAll(kind,from,v);dEdit=null;saveLocal();render();toast(n?`Đã đổi tên ở ${n} việc`:'Đã đổi tên');
+  if(mode!=='db')autoSnap(`Trước khi đổi “${from}”`);
+  if(mode==='db'){const ch=renameAll(kind,from,v);dEdit=null;toast('Đang đổi tên…');
+    try{for(const p of ch)await retry(()=>db.doc('projects/'+p.id).set(p));await saveLists();toast(ch.length?`Đã đổi tên ở ${ch.length} việc`:'Đã đổi tên')}catch(err){toast('Đổi tên chưa xong, thử lại')}return}
+  const n=renameAll(kind,from,v).length;dEdit=null;saveLocal();render();toast(n?`Đã đổi tên ở ${n} việc`:'Đã đổi tên');
 });
 $('viewData').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
@@ -649,7 +657,7 @@ $('viewData').addEventListener('click',e=>{
     for(const id of ['fPartner','fStage','fStatus','fPerson','fDebt'])$(id).value='';$('q').value='';$('fHide').checked=false;$('fSort').value='new';
     fillFilters();$(kind==='partner'?'fPartner':'fPerson').value=name;
     setView('list');shown=100;advLabel();renderList();renderKpis();scrollTo({top:0});return}
-  if(b.dataset.act==='del'){lists[kind]=(lists[kind]||[]).filter(x=>x!==name);saveLocal();renderData();toast('Đã xóa '+name)}
+  if(b.dataset.act==='del'){lists[kind]=(lists[kind]||[]).filter(x=>x!==name);saveLists().then(()=>{renderData();toast('Đã xóa '+name)},()=>toast('Không lưu được'))}
 });
 
 /* ---------- filters / tabs ---------- */
@@ -915,6 +923,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function retry(fn){for(let i=0;;i++){try{return await fn()}catch(e){if(i>=3)throw e;await sleep(1500*(i+1))}}}
 async function applyImport(replace){
   if(mode!=='db')autoSnap('Trước khi khôi phục Excel');
+  for(const p of pending.items)if(p.name)p.name=up(p.name);
   const data=pending,ids=new Set(data.items.map(x=>x.id)),gone=replace?items.filter(x=>!ids.has(x.id)).map(x=>x.id):[];
   for(const b of ['impMerge','impReplace','impCancel'])$(b).disabled=true;
   try{
@@ -923,6 +932,7 @@ async function applyImport(replace){
       for(const p of data.items){await retry(()=>db.doc('projects/'+p.id).set(p));$('impProg').textContent=`Đang ghi ${++i}/${all}…`}
       for(const id of gone){await retry(()=>db.doc('projects/'+id).delete());$('impProg').textContent=`Đang ghi ${++i}/${all}…`}
       if(data.adjust!=null)await saveAdjust(data.adjust);
+      if(data.lists){for(const kd of ['partner','e','w'])lists[kd]=replace?data.lists[kd]:[...new Set([...(lists[kd]||[]),...data.lists[kd]])];await saveLists()}
     }else{
       if(replace)items=data.items;else{const m=new Map(items.map(x=>[x.id,x]));for(const p of data.items)m.set(p.id,p);items=[...m.values()]}
       upAll();
